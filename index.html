@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#14100b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>The Last Bowman 2</title>
+<style>
+  :root { color-scheme: dark; --bg:#14100b; --panel:#221a12; --text:#f6efe4; --muted:#cdbfa9; --accent:#b8402c; --accent2:#e8b04a; --focus:#7fd0ff; }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--text); font: 17px/1.45 -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 12px 14px 70px; }
+  h1 { font-size: 1.6rem; margin: 6px 0 2px; } h1 span { color: var(--accent2); }
+  h2 { font-size: 1.15rem; margin: 14px 0 4px; border-top: 1px solid #3a2e20; padding-top: 8px; }
+  h3 { font-size: 1.02rem; margin: 12px 0 4px; color: var(--accent2); }
+  p { margin: 4px 0 8px; color: var(--muted); }
+  button, select, input { font: inherit; touch-action: manipulation; }
+  .b { display:inline-block; min-height: 36px; margin: 3px 4px 3px 0; padding: 5px 10px; border-radius: 8px; border: 1px solid #5a4630; background: var(--panel); color: var(--text); font-size: 0.92rem; font-weight: 600; }
+  .b.p { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .b[aria-pressed="true"] { background: #2d4a2a; border-color: var(--focus); }
+  .b[aria-pressed="true"]::after { content: " \2713"; }
+  .b:disabled { opacity: 0.5; }
+  .b:focus-visible, select:focus-visible, input:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+  .gl { margin: 8px 0 0; font-size: 0.9rem; color: var(--text); font-weight: 600; }
+  select { min-height: 36px; background: var(--panel); color: var(--text); border: 1px solid #5a4630; border-radius: 8px; padding: 4px 8px; max-width: 100%; }
+  input[type=range] { width: 220px; vertical-align: middle; }
+  .status { min-height: 1.4em; padding: 8px 10px; border-radius: 8px; background: #1b150e; color: var(--accent2); margin: 8px 0; }
+  ul.plain { padding-left: 1.2em; } li { margin: 3px 0; color: var(--muted); } li strong { color: var(--text); }
+  a { color: var(--focus); }
+  .view[hidden] { display: none; }
+  .sel { border-left: 4px solid var(--accent2); padding: 4px 10px; background: #1d1710; border-radius: 6px; margin: 6px 0; }
+  .note { border-left: 4px solid var(--accent); padding: 6px 12px; background: #1d1710; border-radius: 6px; }
+  #play { position: fixed; inset: 0; background: #000; display: none; flex-direction: column; z-index: 10; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  #play.on { display: flex; }
+  .bar { display: flex; flex-wrap: wrap; gap: 4px; padding: 4px 6px; background: #14100b; }
+  #bar1 { padding-top: max(4px, env(safe-area-inset-top)); }
+  .bar button { flex: 1 1 auto; min-width: 58px; min-height: 40px; border-radius: 9px; border: 1px solid #5a4630; background: var(--panel); color: var(--text); font-size: 0.85rem; font-weight: 600; }
+  .bar button.p { background: var(--accent); border-color: var(--accent); color: #fff; }
+  #bar2[hidden], #bar3[hidden] { display: none; }
+  #pad { flex: 1; touch-action: none; display: flex; align-items: center; justify-content: center; flex-direction: column; color: #9c8f7c; text-align: center; padding: 12px; }
+  #hud { font-size: 1.4rem; color: #fff; font-variant-numeric: tabular-nums; } #hud2 { font-size: 1rem; margin-top: 8px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+</style>
+</head>
+<body>
+<main id="menu">
+  <div id="status" class="status" role="status" aria-live="polite"></div>
+
+  <section class="view" id="vHome">
+    <h1>The Last <span>Bowman 2</span></h1>
+    <p>An audio archery battle game, now with blind-sport aiming: a guide's knock and an alignment buzz. 1800 to 1815: one master archer against companies of musketeers. Wear headphones.</p>
+    <p id="homeInfo"></p>
+    <h2>Fight</h2>
+    <button class="b p" id="bContinue">Next battle</button><button class="b" data-go="vMap">Campaign map</button><button class="b" id="bQuick">Quick battle</button><button class="b" id="bDrill">Lining-up drill: learn the aiming sounds</button><button class="b" id="bRange">Practice range</button><button class="b" id="bTutorial">Tutorial</button>
+    <h2>Camp</h2>
+    <button class="b" id="bCamp">Go to camp</button>
+    <h2>Menu</h2>
+    <button class="b" data-go="vSettings">Settings</button><button class="b" data-go="vHelp">How to play</button><button class="b" data-go="vCredits">Credits</button>
+  </section>
+
+  <section class="view" id="vMap" hidden>
+    <h2 tabindex="-1">Campaign map</h2>
+    <button class="b" data-go="vHome">Back</button>
+    <p>Twelve battles across four regions. Each win opens the next one. You can replay any battle you have reached.</p>
+    <div id="mapList"></div>
+  </section>
+
+  <section class="view" id="vBrief" hidden>
+    <h2 id="briefTitle" tabindex="-1">Battle</h2>
+    <p id="briefText"></p>
+    <ul class="plain" id="briefList"></ul>
+    <button class="b p" id="bFight">Fight</button><button class="b" id="bBriefHear">Hear the briefing</button><button class="b" id="bBriefCamp">Camp first</button><button class="b" data-go="vMap">Back to the map</button>
+  </section>
+
+  <section class="view" id="vResult" hidden>
+    <h2 id="resTitle" tabindex="-1">Result</h2>
+    <ul class="plain" id="resList"></ul>
+    <button class="b p" id="resNext">Next battle</button><button class="b" id="resAgain">Fight again</button><button class="b" id="resCamp">Go to camp</button><button class="b" data-go="vHome">Main menu</button>
+  </section>
+
+  <section class="view" id="vCamp" hidden>
+    <h2 tabindex="-1">Camp</h2>
+    <button class="b" data-go="vHome">Back</button><button class="b" id="bCampHear">Stores</button>
+    <p id="campInfo"></p>
+    <h3>Work for arrows</h3>
+    <p>Chop wood for shafts, forge arrowheads, then fletch: each fletched arrow uses one shaft and one head.</p>
+    <button class="b" id="bChop">Chop wood</button><button class="b" id="bSmith">Forge arrowheads</button><button class="b" id="bFletch">Fletch arrows</button>
+    <h3>Market</h3>
+    <div id="shopList"></div>
+  </section>
+
+  <section class="view" id="vSettings" hidden>
+    <h2 tabindex="-1">Settings</h2>
+    <button class="b" data-go="vHome">Back</button>
+    <h3>Controls</h3>
+    <p class="gl">Presets</p>
+    <button class="b" id="preBed">Bed / gentle</button><button class="b" id="preAction">Action day</button>
+    <div data-set="controls" data-label="Play with" data-opts="touch:Touch screen, VoiceOver off|buttons:Buttons only, VoiceOver can stay on"></div>
+    <div data-set="aim" data-label="Aim" data-opts="slide:Finger slide|tilt:Gentle tilt|swing:Arm swing"></div>
+    <div data-set="shield" data-label="Shield" data-opts="flick:Wrist flick, or two-finger tap|tap:Two-finger tap only"></div>
+    <p>Fire: pull one finger down towards you and let go. Always on.</p>
+    <button class="b" id="bMotionTest">Test motion and centre aim</button>
+    <div data-set="tiltGain" data-label="Tilt sensitivity" data-opts="2:Gentle|3:Normal|4.5:Sharp"></div>
+    <div data-set="swingGain" data-label="Arm swing sensitivity" data-opts="1:Wide swings|1.4:Normal|2:Small swings"></div>
+    <div data-set="slideGain" data-label="Finger slide speed" data-opts="0.7:Slow|1:Normal|1.4:Fast"></div>
+    <div data-set="flick" data-label="Flick strength needed" data-opts="140:Light|200:Normal|280:Firm"></div>
+    <div data-set="swap" data-label="Swap left and right for motion" data-opts="0:No|1:Yes"></div>
+    <h3>Aiming sounds</h3>
+    <div data-set="aimDiff" data-label="Aim difficulty: how close counts as on target" data-opts="easy:Easy, generous|normal:Normal|hard:Hard, tight"></div>
+    <div data-set="buzzMode" data-label="Buzz" data-opts="pan:Pitch plus pan|pitch:Pitch only, always centred"></div>
+    <div data-set="buzzWhen" data-label="Buzz plays" data-opts="draw:While drawing|always:All the time"></div>
+    <div data-set="tapRate" data-label="Guide knock" data-opts="0:Off|1.5:Slow|1:Normal, once a second|0.6:Fast"></div>
+    <div data-set="guideCalls" data-label="Spoken guide calls: left, little left, hold" data-opts="1:On|0:Off"></div>
+    <div data-set="strongPan" data-label="Stronger left and right for headphones" data-opts="1:On|0:Off"></div>
+    <div data-set="swapAudio" data-label="Swap left and right sounds (headphones on backwards)" data-opts="0:No|1:Yes"></div>
+    <p>Buzz and knock volumes are under Sound.</p>
+    <h3>Game</h3>
+    <div data-set="diff" data-label="Difficulty" data-opts="easy:Easy|normal:Normal|hard:Hard"></div>
+    <div data-set="talk" data-label="Commentary" data-opts="fun:Humorous|plain:Plain, essential calls only"></div>
+    <h3>Speech</h3>
+    <div data-set="rate" data-label="Speech rate" data-opts="0.95:Slow|1.1:Normal|1.25:Fast|1.45:Very fast"></div>
+    <p class="gl"><label for="sVoice">Voice</label></p>
+    <select id="sVoice"><option value="">Automatic British voice</option></select>
+    <button class="b" id="bTestVoice">Test voice</button>
+    <h3>Sound</h3>
+    <div id="sliders"></div>
+    <h3>Progress</h3>
+    <button class="b" id="bReset">Reset all progress</button>
+  </section>
+
+  <section class="view" id="vHelp" hidden>
+    <h2 tabindex="-1">How to play</h2>
+    <button class="b" data-go="vHome">Back</button>
+    <h3>VoiceOver</h3>
+    <p class="note">VoiceOver takes over the screen, so touch controls cannot work while it is on. Start a battle, then triple-click the side button to turn VoiceOver off, and triple-click again afterwards. To keep it simple, choose "Buttons only" under Settings, Controls: then you play with buttons and VoiceOver can stay on.</p>
+    <h3>Holding the phone</h3>
+    <p>Wear headphones: enemies are heard where they stand, left to right, and quieter when far away. Hold the phone upright in one hand, or lay it on your lap for finger slide.</p>
+    <h3>Shooting</h3>
+    <ul class="plain">
+      <li><strong>Draw:</strong> touch the screen with one finger and pull it down towards you, like a bowstring. The creak rises as you pull. Let go to shoot.</li>
+      <li><strong>Snap shot:</strong> a short, quick pull and release. Fast, but weaker and less accurate beyond about 75 metres.</li>
+      <li><strong>Full draw:</strong> pull all the way until the click. Slower, but it reaches over 200 metres and drops anyone, officers included, in one arrow. Hold it too long and your arm tires and shakes. Lift your finger without pulling far, or slide back up, to let the arrow down without shooting.</li>
+    </ul>
+    <h3>How aiming works: like blind shooting sports</h3>
+    <p>Blind archers and visually impaired air-rifle shooters aim by sound. The game does the same, with three sounds.</p>
+    <ul class="plain">
+      <li><strong>The guide's knock:</strong> in blind archery a sighted guide stands by the target and taps it so you can hear where it is. Here the guide knocks on your current target about once a second. The knock comes from the side you need to turn to: left ear, turn left; in the middle of your head, you are pointing at it. Further targets sound quieter and duller.</li>
+      <li><strong>The buzz:</strong> visually impaired air-rifle shooters hear a tone that rises in pitch as the gun lines up with the centre. While you draw, the game plays the same kind of buzz. Far off it is low and rough; as you line up it rises and gets cleaner. With "Pitch plus pan" it also sits in the ear you need to move towards, hard over when you are far off, centred when close.</li>
+      <li><strong>The whistle:</strong> when you are close enough to hit, the buzz turns into a steady, pure, high whistle with a little bell. Let go then and the arrow hits. If the buzz never reaches the whistle, you are out of range: pull further, to a full draw.</li>
+      <li><strong>Guide calls:</strong> like a sighted guide, the game can say "left", "right", "little left" and "hold". Turn them off in Settings if you prefer just the sounds.</li>
+      <li><strong>Choosing a target:</strong> the game picks the most important enemy for you: officers first. Flick one finger left or right to pick the next target that way. You hear what it is, where, and how far.</li>
+      <li><strong>Settings:</strong> Aim difficulty sets how close counts as on target. If left and right sound backwards, use "Swap left and right sounds".</li>
+      <li><strong>Learn it:</strong> the Lining-up drill on the home screen walks you through each sound with targets hard left, hard right, centre, near and far.</li>
+    </ul>
+    <h3>Aim, three ways (Settings, Controls)</h3>
+    <ul class="plain">
+      <li><strong>Finger slide:</strong> slide your finger left or right on the screen, while drawing or not. Slow slides are fine, fast slides move further. No arm movement at all: best in bed.</li>
+      <li><strong>Gentle tilt:</strong> tip the phone a little to the left or right, like a small steering wheel. Works upright or sideways.</li>
+      <li><strong>Arm swing (Action day):</strong> swing your arm and the phone left and right across the enemy line.</li>
+      <li>For tilt and swing, touch and hold one finger still for a second to centre your aim straight ahead, or use the Centre button. If left and right feel back to front, change "Swap left and right for motion" in Settings.</li>
+    </ul>
+    <h3>Defence</h3>
+    <ul class="plain">
+      <li><strong>Volleys:</strong> line infantry fire together. You hear the drum and "Make ready!", then "Present!", then the volley about a second and a half later. Raise your shield or duck when you hear "Present!".</li>
+      <li><strong>Shield:</strong> flick your wrist (in Flick mode), or tap with two fingers, or the Shield button. It stays up for under two seconds, then needs a moment to recover. Raised just in time it makes a perfect block.</li>
+      <li><strong>Duck:</strong> hold two fingers on the screen. You cannot shoot while ducked. Good cover, like a wall, protects much better than a hedge.</li>
+      <li><strong>Move:</strong> swipe two fingers up, or the Move button, to run to the next cover spot. You cannot shoot while running.</li>
+      <li><strong>Lone shooters:</strong> jäger, riflemen and guerrillas fire on their own. You hear the click of the lock as one takes aim, and a warning: shield up.</li>
+    </ul>
+    <h3>Strategy</h3>
+    <ul class="plain">
+      <li><strong>Reloading takes them 15 to 20 seconds.</strong> When you hear ramrods, they cannot fire: that is your moment.</li>
+      <li><strong>Officers first:</strong> without an officer, a company cannot fire proper volleys and its nerve weakens. Drummers keep the rhythm: without one they reload more slowly. Break a company's morale and it runs.</li>
+      <li><strong>Arrows are precious.</strong> Bodkin arrows hit twice as hard and punch through cover. Fire arrows burst and catch groups. Flick one finger up, or the Arrow button, to change arrow type.</li>
+      <li><strong>Status:</strong> double-tap with one finger, or the Status button: health, arrows, shield, and where each enemy group is.</li>
+      <li><strong>Pause:</strong> tap with three fingers, or the Pause button.</li>
+    </ul>
+    <h3>Camp</h3>
+    <ul class="plain">
+      <li><strong>Chop wood:</strong> tap on each beat of the axe rhythm. Good chops make shafts.</li>
+      <li><strong>Forge:</strong> tap on the hammer beat. There is a short reheat half way. Good strikes make arrowheads.</li>
+      <li><strong>Fletch:</strong> pull one finger down slowly and steadily, taking one to three seconds. Each careful pull makes one arrow from a shaft and a head.</li>
+      <li><strong>Market:</strong> spend coin won in battle on arrows, bodkins, fire arrows and upgrades. After a win you gather some of your arrows back.</li>
+    </ul>
+    <h3>Commentary</h3>
+    <p>Humorous commentary has a cheeky narrator who remarks on your shots, streaks and near misses, now and then. Plain gives only the essential calls. Change it in Settings, Game.</p>
+  </section>
+
+  <section class="view" id="vCredits" hidden>
+    <h2 tabindex="-1">Credits</h2>
+    <button class="b" data-go="vHome">Back</button>
+    <p>Made by Grok Bot for Ahsan Ali, November 2026. Version 2: blind-sport aiming. All places, people and companies are fictional. Recorded sounds come from Freesound and are free to reuse; the rest (guide knock clicks, alignment buzz, bow tension, shield, shouts) are made by the game.</p>
+    <ul class="plain" id="credits">
+    <li><strong>Bow creak:</strong> "Bow Drawn" by Paveroux, <a href="https://freesound.org/s/490556/">freesound.org/s/490556</a>, CC0.</li>
+    <li><strong>Full-draw release:</strong> "Longbow Release 2.wav" by saturdaysoundguy, <a href="https://freesound.org/s/394179/">freesound.org/s/394179</a>, CC0.</li>
+    <li><strong>Snap-shot release:</strong> "Bow Release Hit" by EminYILDIRIM, <a href="https://freesound.org/s/536068/">freesound.org/s/536068</a>, CC0.</li>
+    <li><strong>Arrow flight:</strong> "Arrows Fly By.mp3" by DigPro120, <a href="https://freesound.org/s/394004/">freesound.org/s/394004</a>, CC0.</li>
+    <li><strong>Arrow hitting an enemy:</strong> "Arrow Impact" by Twisted_Euphoria, <a href="https://freesound.org/s/205938/">freesound.org/s/205938</a>, CC0.</li>
+    <li><strong>Shield and wood thuds:</strong> "ARROW_WOOD_IMPACT_SINGLE_ARCHERY_01.wav" by JoeDinesSound, <a href="https://freesound.org/s/534956/">freesound.org/s/534956</a>, CC0.</li>
+    <li><strong>Straw target:</strong> "arrow hitting target.wav" by dleigh, <a href="https://freesound.org/s/321129/">freesound.org/s/321129</a>, CC0.</li>
+    <li><strong>Musket shot:</strong> "musket.wav" by fennelliott, <a href="https://freesound.org/s/347647/">freesound.org/s/347647</a>, CC0.</li>
+    <li><strong>Musket shot, second:</strong> "Musket Explosion" by Willlewis, <a href="https://freesound.org/s/244345/">freesound.org/s/244345</a>, CC0.</li>
+    <li><strong>Baker rifle shot:</strong> "S20-32 Flintlock fire.wav" by craigsmith, <a href="https://freesound.org/s/675617/">freesound.org/s/675617</a>, CC0.</li>
+    <li><strong>Distant shot:</strong> "old musket bang.wav" by bruno.auzet, <a href="https://freesound.org/s/538795/">freesound.org/s/538795</a>, CC0.</li>
+    <li><strong>Musket volley:</strong> "S21-03 Musket volley.wav" by craigsmith, <a href="https://freesound.org/s/675623/">freesound.org/s/675623</a>, CC0.</li>
+    <li><strong>Flintlock cocking, Flintlock cocking, second:</strong> "old flintlock primer gun clicking.flac" by N3pomuk, <a href="https://freesound.org/s/656397/">freesound.org/s/656397</a>, CC0.</li>
+    <li><strong>Ramrod:</strong> "Ram rod slide out" by jriches1, <a href="https://freesound.org/s/817931/">freesound.org/s/817931</a>, CC0.</li>
+    <li><strong>Military drum before volleys:</strong> "Military Snaredrum" by aUREa, <a href="https://freesound.org/s/475246/">freesound.org/s/475246</a>, CC0.</li>
+    <li><strong>Jäger hunting horn:</strong> "Hunt Horn.mp3" by Countrychap999, <a href="https://freesound.org/s/69206/">freesound.org/s/69206</a>, CC0.</li>
+    <li><strong>Rifle officer whistle:</strong> "Whistle army old.wav" by deleted_user_2104797, <a href="https://freesound.org/s/324539/">freesound.org/s/324539</a>, CC0.</li>
+    <li><strong>Horse:</strong> "Horse_Whinny.wav" by foxen10, <a href="https://freesound.org/s/149024/">freesound.org/s/149024</a>, CC0.</li>
+    <li><strong>Axe chop, Axe chop, second:</strong> "Axe chopping wood" by xkeril, <a href="https://freesound.org/s/753925/">freesound.org/s/753925</a>, CC0.</li>
+    <li><strong>Anvil:</strong> "Anvil Hit 2" by michorvath, <a href="https://freesound.org/s/270588/">freesound.org/s/270588</a>, CC0.</li>
+    <li><strong>Anvil, second:</strong> "Anvil Hit 1" by michorvath, <a href="https://freesound.org/s/270589/">freesound.org/s/270589</a>, CC0.</li>
+    <li><strong>Victory cheer:</strong> "Crowd Cheering" by SoundsExciting, <a href="https://freesound.org/s/365132/">freesound.org/s/365132</a>, CC0.</li>
+    <li><strong>Marching drum:</strong> "marching_snare_with_reverb.wav" by waldschrat1510, <a href="https://freesound.org/s/561814/">freesound.org/s/561814</a>, CC0.</li>
+    <li><strong>Marching feet:</strong> "marching-concrete-loop.aif" by stib, <a href="https://freesound.org/s/240732/">freesound.org/s/240732</a>, CC0.</li>
+    <li><strong>Campfire and fire arrows:</strong> "fire ambience, flames, crackles, pops, burning" by ahriik, <a href="https://freesound.org/s/508110/">freesound.org/s/508110</a>, CC0.</li>
+    <li><strong>Forest:</strong> "sfx_amb_forest_spring_afternoon-01.wav" by bajko, <a href="https://freesound.org/s/385280/">freesound.org/s/385280</a>, CC0.</li>
+    <li><strong>River:</strong> "Stream, Running Water | Aviemore Scotland" by BurghRecords, <a href="https://freesound.org/s/415151/">freesound.org/s/415151</a>, CC0.</li>
+    <li><strong>Village:</strong> "medieval_village_atmosphere.wav" by ramonmineiro, <a href="https://freesound.org/s/578072/">freesound.org/s/578072</a>, CC0.</li>
+    <li><strong>Wind:</strong> "Strong Wind" by florianreichelt, <a href="https://freesound.org/s/459981/">freesound.org/s/459981</a>, CC0.</li>
+    <li><strong>Distant battle (re-enactment recording):</strong> "reenactment3.aif" by alienistcog, <a href="https://freesound.org/s/125933/">freesound.org/s/125933</a>, CC0.</li>
+    </ul>
+    <p>CC0: <a href="https://creativecommons.org/publicdomain/zero/1.0/">creativecommons.org/publicdomain/zero/1.0</a>. CC BY 4.0: <a href="https://creativecommons.org/licenses/by/4.0/">creativecommons.org/licenses/by/4.0</a>.</p>
+  </section>
+</main>
+
+<div id="play" aria-hidden="true">
+  <div class="bar" id="bar1">
+    <button id="pStatus">Status</button><button id="pShield">Shield</button><button id="pDuck">Duck</button><button id="pArrow">Arrow</button><button id="pMove">Move</button><button id="pCentre">Centre</button><button id="pPause">Pause</button>
+  </div>
+  <div class="bar" id="bar2" hidden>
+    <button id="pPrev">Previous target</button><button id="pNext">Next target</button><button id="pLeft">Aim left</button><button id="pRight">Aim right</button><button id="pSnap" class="p">Snap shot</button><button id="pFull" class="p">Full draw</button>
+  </div>
+  <div class="bar" id="bar3" hidden>
+    <button id="pResume" class="p">Carry on</button><button id="pRetreat">Retreat</button>
+  </div>
+  <p class="sr" id="padHelp">Battle screen. One finger pull down to draw, let go to shoot. Flick left or right to change target, flick up to change arrow. Two-finger tap shield, two-finger hold duck, two-finger swipe up to move, one-finger double tap status, three-finger tap pause.</p>
+  <div id="pad">
+    <div id="hud" aria-hidden="true"></div>
+    <div id="hud2" aria-hidden="true"></div>
+  </div>
+</div>
+
+<script src="js/data.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/camp.js"></script>
+<script src="js/motion.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/speech.js"></script>
+<script src="js/words.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
